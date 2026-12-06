@@ -3508,6 +3508,7 @@ type User struct {
 	Fake                          bool
 	PremiumUpdatedAt              pgtype.Timestamptz
 	CustomLabel                   string
+	ColorCollectible              []byte
 }
 
 type UserBusinessProfile struct {
