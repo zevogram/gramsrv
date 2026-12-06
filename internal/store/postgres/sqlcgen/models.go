@@ -361,20 +361,31 @@ type BootstrapUpdateJob struct {
 }
 
 type Bot struct {
-	BotUserID         int64
-	OwnerUserID       int64
-	TokenSecret       string
-	Description       string
-	Commands          []byte
-	BotChatHistory    bool
-	BotNochats        bool
-	InlinePlaceholder string
-	CreatedAt         pgtype.Timestamptz
-	UpdatedAt         pgtype.Timestamptz
-	MenuButtonType    int16
-	MenuButtonText    string
-	MenuButtonUrl     string
-	BotInlineGeo      bool
+	BotUserID                 int64
+	OwnerUserID               int64
+	TokenSecret               string
+	Description               string
+	Commands                  []byte
+	BotChatHistory            bool
+	BotNochats                bool
+	InlinePlaceholder         string
+	CreatedAt                 pgtype.Timestamptz
+	UpdatedAt                 pgtype.Timestamptz
+	MenuButtonType            int16
+	MenuButtonText            string
+	MenuButtonUrl             string
+	BotInlineGeo              bool
+	InlineMode                bool
+	InlineFeedback            int32
+	BotBusiness               bool
+	BotCanManageBots          bool
+	BotGuestchat              bool
+	BotGuard                  bool
+	BotForumView              bool
+	BotForumCanManageTopics   bool
+	BotForumSidebar           bool
+	BotToBotCommunicationMode bool
+	CallbackMode              string
 }
 
 type BotApiUpdate struct {
@@ -527,6 +538,25 @@ type BotLoginNativeApp struct {
 	Enabled             bool
 	CreatedAt           pgtype.Timestamptz
 	UpdatedAt           pgtype.Timestamptz
+}
+
+type BotProfileWidget struct {
+	BotUserID       int64
+	CanQuery        bool
+	BackgroundQuery bool
+	Payload         []byte
+	PublicData      string
+	PublicDataHash  int64
+	CacheTime       int32
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+}
+
+type BotProfileWidgetChatDatum struct {
+	BotUserID int64
+	UserID    int64
+	ChatData  string
+	UpdatedAt pgtype.Timestamptz
 }
 
 type BotStarsBalance struct {
@@ -736,6 +766,7 @@ type Channel struct {
 	EmojiStatusCollectibleID      *int64
 	EmojiStatusCollectible        []byte
 	FakeParticipants              int32
+	InNews                        bool
 }
 
 type ChannelAdminLogEvent struct {
@@ -1606,6 +1637,31 @@ type EphemeralAbuseReport struct {
 	CreatedAt          pgtype.Timestamptz
 }
 
+type FeedInterestCategory struct {
+	UserID      int64
+	CategoryIds []int32
+	UpdatedAt   pgtype.Timestamptz
+}
+
+type FeedPostFeedback struct {
+	UserID    int64
+	PeerType  string
+	PeerID    int64
+	MsgID     int32
+	Kind      string
+	UpdatedAt pgtype.Timestamptz
+}
+
+type FeedReadState struct {
+	UserID       int64
+	FilterID     int32
+	PositionDate int32
+	PeerType     string
+	PeerID       int64
+	MsgID        int32
+	UpdatedAt    pgtype.Timestamptz
+}
+
 type FileBlob struct {
 	LocationKey string
 	Backend     string
@@ -2028,12 +2084,20 @@ type PaymentIntent struct {
 	SettleAttempts      int32
 	NeedsAttention      bool
 	CryptoAmountNanoton int64
+	QrPayload           string
 }
 
 type PeerMainTab struct {
 	PeerType  string
 	PeerID    int64
 	Tab       string
+	UpdatedAt pgtype.Timestamptz
+}
+
+type PeerSpam struct {
+	UserID    int64
+	PeerType  string
+	PeerID    int64
 	UpdatedAt pgtype.Timestamptz
 }
 
@@ -3645,6 +3709,7 @@ type WalletChainTransaction struct {
 	Incoming      bool
 	Date          int32
 	CreatedAt     pgtype.Timestamptz
+	StakingAction string
 }
 
 type WalletGiftTransfer struct {
