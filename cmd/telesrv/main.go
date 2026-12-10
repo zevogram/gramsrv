@@ -2447,7 +2447,6 @@ func run(logger *zap.Logger, level zap.AtomicLevel, opts runOptions) error {
 		PaymentProviders:             paymentProviderService,
 		Wallet:                       walletService,
 		LocalWalletCardGifts:         postgres.NewStarGiftClaimStore(pool),
-		PublicLocalWalletCards:       cfg.WalletInternalTransfers,
 		LocalWalletCards:             localWalletCards,
 		TonConnect:                   tonConnectService,
 		ChainTransactions:            chainTransactions,
