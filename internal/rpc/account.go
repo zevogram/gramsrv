@@ -1915,7 +1915,11 @@ func (r *Router) domainUserEmojiStatus(ctx context.Context, userID int64, input 
 			return domain.UserEmojiStatus{}, internalErr()
 		}
 		owner := domain.Peer{Type: domain.PeerTypeUser, ID: userID}
-		if !found || gift.Owner != owner || gift.Burned || gift.OwnerAddress != "" {
+		localWalletOwned, err := r.ownsLocalWalletStatusGift(ctx, userID, gift)
+		if err != nil {
+			return domain.UserEmojiStatus{}, internalErr()
+		}
+		if !found || gift.Burned || (!localWalletOwned && (gift.Owner != owner || gift.OwnerAddress != "")) {
 			return domain.UserEmojiStatus{}, tgerr400("COLLECTIBLE_INVALID")
 		}
 		collectible, valid := domain.CollectibleEmojiStatus(gift)
@@ -1936,9 +1940,6 @@ func (r *Router) domainUserEmojiStatus(ctx context.Context, userID int64, input 
 }
 
 // onAccountUpdateColor persists the current user's message accent or profile-page background color.
-// An ordinary peerColor can be cleared (color flag absent) or explicitly set to color=0; collectible
-// colors depend on the gift asset model and are rejected at this stage as an out-of-scope capability
-// and recorded in the compatibility matrix.
 func (r *Router) onAccountUpdateColor(ctx context.Context, req *tg.AccountUpdateColorRequest) (bool, error) {
 	if req == nil {
 		return false, inputConstructorInvalidErr()
@@ -1947,7 +1948,7 @@ func (r *Router) onAccountUpdateColor(ctx context.Context, req *tg.AccountUpdate
 	if err != nil {
 		return false, internalErr()
 	}
-	color, err := domainPeerColorFromAccountUpdate(req)
+	color, err := r.resolveAccountColor(ctx, userID, req)
 	if err != nil {
 		return false, err
 	}
@@ -1968,6 +1969,33 @@ func (r *Router) onAccountUpdateColor(ctx context.Context, req *tg.AccountUpdate
 	return true, nil
 }
 
+func (r *Router) resolveAccountColor(ctx context.Context, userID int64, req *tg.AccountUpdateColorRequest) (domain.PeerColor, error) {
+	input, _ := req.GetColor()
+	selected, ok := input.(*tg.InputPeerColorCollectible)
+	if !ok {
+		return domainPeerColorFromAccountUpdate(req)
+	}
+	if req.GetForProfile() || selected.CollectibleID <= 0 || r.deps.Gifts == nil {
+		return domain.PeerColor{}, colorInvalidErr()
+	}
+	gift, found, err := r.deps.Gifts.UniqueByID(ctx, selected.CollectibleID)
+	if err != nil {
+		return domain.PeerColor{}, internalErr()
+	}
+	owner := domain.Peer{Type: domain.PeerTypeUser, ID: userID}
+	if !found || (gift.OwnerAddress == "" && gift.Owner != owner) || (gift.OwnerAddress != "" && gift.Host != owner) {
+		return domain.PeerColor{}, colorInvalidErr()
+	}
+	saved, found, err := r.deps.Gifts.GiftByID(ctx, gift.GiftID)
+	if err != nil {
+		return domain.PeerColor{}, internalErr()
+	}
+	palette := domain.GiftPeerColor(gift)
+	if !found || !saved.PeerColorAvailable || !palette.Valid() {
+		return domain.PeerColor{}, colorInvalidErr()
+	}
+	return domain.PeerColor{Collectible: palette}, nil
+}
 func domainPeerColorFromAccountUpdate(req *tg.AccountUpdateColorRequest) (domain.PeerColor, error) {
 	input, ok := req.GetColor()
 	if !ok {
